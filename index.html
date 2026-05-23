@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 가족 자산 진단</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#fdf8f2;color:#2a1f17;line-height:1.65;-webkit-text-size-adjust:100%;}
+
+.header{background:#3d2b1f;padding:32px 18px 24px;border-bottom:2px solid #c9973a;}
+.badge{display:inline-block;font-size:11px;color:#c9973a;border:1px solid #c9973a;padding:3px 12px;border-radius:20px;margin-bottom:12px;letter-spacing:1px;}
+.header h1{font-size:22px;font-weight:700;color:#fff;line-height:1.4;margin-bottom:10px;}
+.header p{font-size:13px;color:rgba(255,255,255,0.6);line-height:1.7;}
+.header-note{margin-top:14px;background:rgba(201,151,58,0.15);border-left:3px solid #c9973a;padding:10px 14px;border-radius:0 8px 8px 0;font-size:13px;color:rgba(255,255,255,0.75);line-height:1.65;}
+
+.prog-bar{background:#6b4c3b;padding:10px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:99;}
+.prog-label{font-size:12px;color:#e8c47a;white-space:nowrap;}
+.prog-track{flex:1;height:5px;background:rgba(255,255,255,0.15);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,#c9973a,#e8c47a);border-radius:3px;transition:width 0.3s;width:0%;}
+.prog-pct{font-size:12px;color:rgba(255,255,255,0.5);}
+
+.sec-nav{display:flex;gap:6px;overflow-x:auto;padding:12px 18px;background:#fffdf9;border-bottom:1px solid #e0d5c5;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.sec-nav::-webkit-scrollbar{display:none;}
+.stab{flex-shrink:0;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:500;border:1.5px solid #e0d5c5;background:#fffdf9;color:#5c4a3a;cursor:pointer;white-space:nowrap;display:inline-block;}
+.stab.on{background:#3d2b1f;color:#fff;border-color:#3d2b1f;}
+.stab.done{border-color:#c9973a;color:#6b4c3b;}
+
+.sec{display:none;padding:18px 16px 40px;}
+.sec.on{display:block;}
+.sec-title{font-size:18px;font-weight:700;color:#3d2b1f;padding-bottom:12px;margin-bottom:10px;border-bottom:2px solid #c9973a;}
+.sec-desc{font-size:13px;color:#5c4a3a;line-height:1.75;background:#fef9e7;border-left:3px solid #c9973a;padding:10px 14px;border-radius:0 8px 8px 0;margin-bottom:22px;}
+
+.qcard{background:#fffdf9;border-radius:12px;border:1.5px solid #e0d5c5;padding:18px 14px;margin-bottom:14px;}
+.qcard.done{border-left:4px solid #c9973a;}
+.qnum{font-size:11px;letter-spacing:1.5px;color:#c9973a;margin-bottom:8px;}
+.qtext{font-size:15px;font-weight:600;color:#3d2b1f;line-height:1.55;margin-bottom:6px;}
+.qsub{font-size:12px;color:#9a8070;margin-bottom:14px;line-height:1.6;}
+.opts{display:flex;flex-direction:column;gap:8px;}
+
+/* 핵심: button 대신 div로 클릭 영역 */
+.opt{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:10px;border:1.5px solid #e0d5c5;background:#fdf8f2;cursor:pointer;text-align:left;width:100%;min-height:52px;-webkit-tap-highlight-color:rgba(0,0,0,0.05);}
+.opt.on{border-color:#3d2b1f;background:#f5ede4;}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid #ccc;flex-shrink:0;margin-top:2px;background:#fff;display:flex;align-items:center;justify-content:center;}
+.opt.on .dot{border-color:#3d2b1f;background:#3d2b1f;}
+.dot-in{width:7px;height:7px;border-radius:50%;background:#fff;display:none;}
+.opt.on .dot-in{display:block;}
+.opt-txt strong{display:block;font-size:14px;font-weight:600;color:#3d2b1f;margin-bottom:2px;line-height:1.4;}
+.opt-txt span{font-size:12px;color:#9a8070;}
+
+.nav-row{display:flex;justify-content:space-between;gap:12px;margin-top:24px;}
+.nbtn{padding:15px 20px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;min-height:54px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:rgba(0,0,0,0.1);}
+.nbtn-prev{background:#fff;border:1.5px solid #e0d5c5;color:#5c4a3a;flex:0 0 80px;}
+.nbtn-next{background:#3d2b1f;color:#fff;flex:1;border:none;}
+.nbtn-result{background:#c9973a;color:#3d2b1f;font-weight:700;flex:1;border:none;}
+
+#result{display:none;padding:18px 16px 60px;}
+.res-hero{background:#3d2b1f;border-radius:14px;padding:26px 18px;margin-bottom:18px;}
+.res-hero h2{font-size:19px;font-weight:700;color:#fff;line-height:1.45;margin-bottom:8px;}
+.res-hero p{font-size:13px;color:rgba(255,255,255,0.6);line-height:1.7;}
+
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.scard{background:#fffdf9;border-radius:12px;border:1px solid #e0d5c5;padding:14px 10px;text-align:center;}
+.scard.wide{grid-column:1/-1;}
+.s-ico{font-size:22px;margin-bottom:5px;}
+.s-lbl{font-size:11px;color:#9a8070;margin-bottom:4px;}
+.s-val{font-size:26px;font-weight:700;line-height:1;}
+.s-grd{font-size:12px;margin-top:4px;font-weight:600;color:#5c4a3a;}
+
+.radar-box{background:#fffdf9;border-radius:12px;border:1px solid #e0d5c5;padding:18px 14px;margin-bottom:14px;}
+.radar-box h3{font-size:14px;font-weight:700;color:#3d2b1f;margin-bottom:14px;}
+
+.mcard{background:#fffdf9;border-radius:12px;border:1px solid #e0d5c5;padding:16px 14px;margin-bottom:12px;}
+.mtag{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;margin-bottom:10px;}
+.tg{background:#e8f4ed;color:#2d6a4f;}
+.tw{background:#fef9e7;color:#7a5c00;}
+.tu{background:#faeae6;color:#8b2c1a;}
+.ti{background:#eef0f8;color:#2a3870;}
+.mcard h4{font-size:14px;font-weight:700;color:#3d2b1f;margin-bottom:7px;line-height:1.45;}
+.mcard p{font-size:13px;color:#5c4a3a;line-height:1.75;}
+.mcard ul{padding-left:16px;margin-top:7px;}
+.mcard li{font-size:13px;color:#5c4a3a;line-height:1.85;}
+
+.rmap-box{background:#fffdf9;border-radius:12px;border:1px solid #e0d5c5;padding:18px 14px;margin-bottom:14px;}
+.rmap-box h3{font-size:14px;font-weight:700;color:#3d2b1f;margin-bottom:16px;}
+.ritem{display:flex;gap:12px;margin-bottom:18px;}
+.rstep{width:34px;height:34px;border-radius:50%;background:#3d2b1f;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.rstep.g{background:#c9973a;color:#3d2b1f;}
+.rperiod{font-size:11px;color:#c9973a;letter-spacing:1px;margin-bottom:3px;}
+.rbody h5{font-size:13px;font-weight:700;color:#3d2b1f;margin-bottom:3px;}
+.rbody p{font-size:12px;color:#5c4a3a;line-height:1.7;}
+
+.restart-btn{display:block;width:100%;max-width:280px;margin:20px auto 0;padding:15px;border-radius:10px;background:#fff;border:1.5px solid #e0d5c5;font-size:15px;font-weight:600;color:#5c4a3a;cursor:pointer;text-align:center;font-family:inherit;min-height:54px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">부모님 전용 · 가족 자산 자가진단</div>
+  <h1>우리 가족,<br>지금 어떤 상태일까요?</h1>
+  <p>가족의 재산을 함께 잘 관리하고<br>물려주기 위한 자가진단 도구입니다.</p>
+  <div class="header-note">💡 어려운 용어 없이 일상 언어로 구성했습니다.<br>솔직하게 답해 주실수록 더 정확한 결과가 나옵니다.</div>
+</div>
+
+<div class="prog-bar">
+  <span class="prog-label">진행률</span>
+  <div class="prog-track"><div class="prog-fill" id="pf"></div></div>
+  <span class="prog-pct" id="pp">0%</span>
+</div>
+
+<div class="sec-nav">
+  <div class="stab on" id="tb0" data-go="0">📋 자산파악</div>
+  <div class="stab" id="tb1" data-go="1">🏛 물려줄준비</div>
+  <div class="stab" id="tb2" data-go="2">🛡 보험·보장</div>
+  <div class="stab" id="tb3" data-go="3">💬 자녀소통</div>
+  <div class="stab" id="tb4" data-go="4">🌿 노후준비</div>
+  <div class="stab" id="tb5" data-go="5">📜 상속·증여</div>
+  <div class="stab" id="tb6" data-go="6">📈 투자현황</div>
+</div>
+
+<!-- S0 -->
+<div class="sec on" id="s0">
+  <div class="sec-title">📋 자산 파악 상태</div>
+  <div class="sec-desc">내 재산이 어디에 얼마나 있는지 파악하고 있는지 확인합니다.<br>자산을 모르면 지킬 수도, 물려줄 수도 없습니다.</div>
+  <div class="qcard" id="cA1"><div class="qnum">질문 1</div><div class="qtext">우리 부부가 가진 부동산(아파트·상가·토지 등)의 목록과 대략적인 가치를 알고 계십니까?</div><div class="qsub">취득 당시 가격, 현재 시세, 대출 잔액 포함</div><div class="opts">
+    <div class="opt" data-q="A1" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>모두 정확히 알고 있다</strong><span>서류나 기록도 있음</span></div></div>
+    <div class="opt" data-q="A1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대충은 알고 있다</strong><span>정확한 숫자는 모름</span></div></div>
+    <div class="opt" data-q="A1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>일부만 알고 있다</strong><span>모르는 부분이 있음</span></div></div>
+    <div class="opt" data-q="A1" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>잘 모른다</strong><span>아직 정리해본 적 없음</span></div></div>
+  </div></div>
+  <div class="qcard" id="cA2"><div class="qnum">질문 2</div><div class="qtext">은행 계좌·주식·펀드·연금 등 금융 자산 전체를 한 곳에 정리한 적이 있습니까?</div><div class="opts">
+    <div class="opt" data-q="A2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>정리해 두었다</strong><span>목록이나 메모가 있음</span></div></div>
+    <div class="opt" data-q="A2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>머릿속에는 있다</strong><span>글로 정리는 안 됨</span></div></div>
+    <div class="opt" data-q="A2" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>오래 전에 했다</strong><span>지금은 달라졌을 수도 있음</span></div></div>
+    <div class="opt" data-q="A2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>한 번도 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cA3"><div class="qnum">질문 3</div><div class="qtext">현재 남아 있는 대출이나 빚의 총액을 알고 계십니까?</div><div class="qsub">주택담보대출, 사업 대출, 기타 차입금 등</div><div class="opts">
+    <div class="opt" data-q="A3" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>정확히 안다</strong><span>금리·만기까지 파악함</span></div></div>
+    <div class="opt" data-q="A3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대략 안다</strong><span>금액 정도는 앎</span></div></div>
+    <div class="opt" data-q="A3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>불확실하다</strong><span>확인이 필요함</span></div></div>
+    <div class="opt" data-q="A3" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>잘 모른다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cA4"><div class="qnum">질문 4</div><div class="qtext">현재 운영 중인 사업체의 한 달 수입과 지출을 파악하고 있습니까?</div><div class="qsub">사업 수입, 인건비, 임대료 등 주요 항목 기준</div><div class="opts">
+    <div class="opt" data-q="A4" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>매달 정확히 파악한다</strong><span>세무사와 정기적으로 확인</span></div></div>
+    <div class="opt" data-q="A4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대략은 안다</strong><span>정확한 수치는 모름</span></div></div>
+    <div class="opt" data-q="A4" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>세무사가 알아서 한다</strong><span>나는 잘 모름</span></div></div>
+    <div class="opt" data-q="A4" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>해당 없다 / 관심 없었다</strong><span></span></div></div>
+  </div></div>
+  <div class="nav-row"><div></div><div class="nbtn nbtn-next" data-go="1">다음 →</div></div>
+</div>
+
+<!-- S1 -->
+<div class="sec" id="s1">
+  <div class="sec-title">🏛 재산 물려줄 준비</div>
+  <div class="sec-desc">재산을 어떻게, 누구에게 물려줄지 생각해 두셨나요?<br>준비 없이 돌아가시면 자녀들이 예상치 못한 세금과 분쟁을 겪을 수 있습니다.</div>
+  <div class="qcard" id="cS1"><div class="qnum">질문 5</div><div class="qtext">재산을 자녀들에게 어떻게 나누어 줄지 생각해 두셨습니까?</div><div class="opts">
+    <div class="opt" data-q="S1" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>구체적으로 생각해 두었다</strong><span>각자 몫을 정해 두었음</span></div></div>
+    <div class="opt" data-q="S1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>막연하게 생각은 있다</strong><span>아직 구체적이지는 않음</span></div></div>
+    <div class="opt" data-q="S1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>그냥 법대로</strong><span>법정 상속으로 해도 됨</span></div></div>
+    <div class="opt" data-q="S1" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>생각해본 적 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cS2"><div class="qnum">질문 6</div><div class="qtext">유언장을 작성하신 적이 있습니까?</div><div class="qsub">공증 유언장이 가장 안전하며, 자필 서명도 법적 효력이 있습니다</div><div class="opts">
+    <div class="opt" data-q="S2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>공증 유언장 있다</strong><span>변호사·공증사무소에서 작성</span></div></div>
+    <div class="opt" data-q="S2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>자필로 써두었다</strong><span>직접 쓴 유언장 있음</span></div></div>
+    <div class="opt" data-q="S2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>생각은 하고 있다</strong><span>아직 못 썼음</span></div></div>
+    <div class="opt" data-q="S2" data-s="0"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전혀 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cS3"><div class="qnum">질문 7</div><div class="qtext">자녀에게 사전에 재산을 일부 증여할 계획이 있습니까?</div><div class="qsub">증여세를 미리 내면 상속세를 줄일 수 있습니다</div><div class="opts">
+    <div class="opt" data-q="S3" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>이미 하고 있다</strong><span>계획적으로 증여 중</span></div></div>
+    <div class="opt" data-q="S3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>할 생각이 있다</strong><span>아직 시작은 못 함</span></div></div>
+    <div class="opt" data-q="S3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>잘 모르겠다</strong><span>전문가 상담이 필요함</span></div></div>
+    <div class="opt" data-q="S3" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>생각 없다</strong><span>사망 후 한꺼번에 주면 됨</span></div></div>
+  </div></div>
+  <div class="qcard" id="cS4"><div class="qnum">질문 8</div><div class="qtext">현재 운영 중인 사업체를 앞으로 어떻게 하실 계획입니까?</div><div class="qsub">은퇴 이후 처리 방향</div><div class="opts">
+    <div class="opt" data-q="S4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>자녀에게 물려줄 것</strong><span>후계자 계획 있음</span></div></div>
+    <div class="opt" data-q="S4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>팔 것</strong><span>권리금 받고 매각</span></div></div>
+    <div class="opt" data-q="S4" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>그냥 닫을 것</strong><span>폐업 예정</span></div></div>
+    <div class="opt" data-q="S4" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>아직 모르겠다</strong><span>생각해본 적 없음</span></div></div>
+  </div></div>
+  <div class="nav-row"><div class="nbtn nbtn-prev" data-go="0">← 이전</div><div class="nbtn nbtn-next" data-go="2">다음 →</div></div>
+</div>
+
+<!-- S2 -->
+<div class="sec" id="s2">
+  <div class="sec-title">🛡 보험과 보장</div>
+  <div class="sec-desc">보험은 단순한 보장이 아니라 상속세를 낼 재원이 되기도 합니다.<br>지금 가진 보험이 제대로 설계되어 있는지 확인합니다.</div>
+  <div class="qcard" id="cI1"><div class="qnum">질문 9</div><div class="qtext">현재 가입한 보험(생명보험·실손보험 등)을 모두 파악하고 계십니까?</div><div class="qsub">보험사, 보험금, 수익자 포함</div><div class="opts">
+    <div class="opt" data-q="I1" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>모두 파악하고 있다</strong><span>목록과 증권이 있음</span></div></div>
+    <div class="opt" data-q="I1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대충은 안다</strong><span>정확한 보험금은 모름</span></div></div>
+    <div class="opt" data-q="I1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>오래돼서 잘 모른다</strong><span>확인이 필요함</span></div></div>
+    <div class="opt" data-q="I1" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>거의 모른다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cI2"><div class="qnum">질문 10</div><div class="qtext">보험의 수익자(돈을 받는 사람)가 누구로 되어 있는지 아십니까?</div><div class="qsub">수익자가 잘못 지정되면 원하지 않는 사람에게 보험금이 갈 수 있습니다</div><div class="opts">
+    <div class="opt" data-q="I2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>정확히 알고 있다</strong><span>의도에 맞게 지정됨</span></div></div>
+    <div class="opt" data-q="I2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대략 안다</strong><span>정확하지는 않음</span></div></div>
+    <div class="opt" data-q="I2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>잘 모른다</strong><span>확인해봐야 함</span></div></div>
+    <div class="opt" data-q="I2" data-s="0"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>생각해본 적 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cI3"><div class="qnum">질문 11</div><div class="qtext">갑자기 돌아가셨을 때 상속세를 낼 현금이 충분히 준비되어 있습니까?</div><div class="qsub">부동산이 많으면 세금은 크지만, 현금이 없어 부동산을 급히 팔아야 할 수도 있습니다</div><div class="opts">
+    <div class="opt" data-q="I3" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>충분히 준비됨</strong><span>보험 또는 현금 자산</span></div></div>
+    <div class="opt" data-q="I3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>어느 정도 있다</strong><span>부족할 수도 있음</span></div></div>
+    <div class="opt" data-q="I3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>별로 없다</strong><span>생각해본 적 없음</span></div></div>
+    <div class="opt" data-q="I3" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전혀 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="nav-row"><div class="nbtn nbtn-prev" data-go="1">← 이전</div><div class="nbtn nbtn-next" data-go="3">다음 →</div></div>
+</div>
+
+<!-- S3 -->
+<div class="sec" id="s3">
+  <div class="sec-title">💬 자녀와의 소통</div>
+  <div class="sec-desc">재산 문제를 자녀와 얼마나 터놓고 이야기할 수 있는지 확인합니다.<br>소통이 없으면 사후에 예상치 못한 분쟁이 생깁니다.</div>
+  <div class="qcard" id="cC1"><div class="qnum">질문 12</div><div class="qtext">재산 규모나 부채에 대해 자녀에게 솔직히 이야기한 적이 있습니까?</div><div class="opts">
+    <div class="opt" data-q="C1" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>모두 이야기했다</strong><span>숨기는 것 없음</span></div></div>
+    <div class="opt" data-q="C1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>일부만 이야기했다</strong><span>민감한 부분은 숨김</span></div></div>
+    <div class="opt" data-q="C1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>거의 이야기 안 했다</strong><span>돈 이야기를 꺼리는 편</span></div></div>
+    <div class="opt" data-q="C1" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전혀 이야기 안 했다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cC2"><div class="qnum">질문 13</div><div class="qtext">재산을 물려주는 방식에 대해 자녀와 함께 이야기해 본 적이 있습니까?</div><div class="qsub">누가 얼마나 받을지, 어떤 방식으로 할지 등</div><div class="opts">
+    <div class="opt" data-q="C2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>충분히 이야기했다</strong><span>대략적 합의가 됨</span></div></div>
+    <div class="opt" data-q="C2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>한두 번 이야기했다</strong><span>깊이 있게 하지는 않음</span></div></div>
+    <div class="opt" data-q="C2" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>이야기를 꺼린다</strong><span>불편한 주제임</span></div></div>
+    <div class="opt" data-q="C2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전혀 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cC3"><div class="qnum">질문 14</div><div class="qtext">자녀가 "가족 재산을 한번 같이 정리해보자"고 제안한다면 어떻게 생각하십니까?</div><div class="opts">
+    <div class="opt" data-q="C3" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>적극 찬성</strong><span>함께 정리하고 싶다</span></div></div>
+    <div class="opt" data-q="C3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>좋은 것 같다</strong><span>필요한 것 같기는 함</span></div></div>
+    <div class="opt" data-q="C3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>조심스럽다</strong><span>내 정보를 보여주는 게 불편함</span></div></div>
+    <div class="opt" data-q="C3" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>굳이 필요 없다</strong><span>각자 알아서 하면 됨</span></div></div>
+  </div></div>
+  <div class="qcard" id="cC4"><div class="qnum">질문 15</div><div class="qtext">외부 전문가(세무사, 변호사 등)에게 가족 재산 정보를 공유하는 것에 동의하십니까?</div><div class="qsub">전문가 상담을 위해서는 정보 공개가 필요합니다</div><div class="opts">
+    <div class="opt" data-q="C4" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>동의한다</strong><span>필요하다고 생각함</span></div></div>
+    <div class="opt" data-q="C4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>조건부 동의</strong><span>신뢰할 수 있는 사람이라면</span></div></div>
+    <div class="opt" data-q="C4" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>불편하다</strong><span>최소한만 공개하고 싶음</span></div></div>
+    <div class="opt" data-q="C4" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>반대한다</strong><span></span></div></div>
+  </div></div>
+  <div class="nav-row"><div class="nbtn nbtn-prev" data-go="2">← 이전</div><div class="nbtn nbtn-next" data-go="4">다음 →</div></div>
+</div>
+
+<!-- S4 -->
+<div class="sec" id="s4">
+  <div class="sec-title">🌿 노후 준비 상태</div>
+  <div class="sec-desc">노후 생활비가 충분히 준비되어 있는지 점검합니다.<br>미리 계획해두면 자녀에게 부담이 되지 않습니다.</div>
+  <div class="qcard" id="cR1"><div class="qnum">질문 16</div><div class="qtext">은퇴 후 한 달에 어느 정도 생활비가 필요할 것 같으십니까?</div><div class="qsub">여행, 의료비, 생활비 등 전반적으로 생각해보세요</div><div class="opts">
+    <div class="opt" data-q="R1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>300만 원 미만</strong><span>간소한 생활</span></div></div>
+    <div class="opt" data-q="R1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>300~500만 원</strong><span>일반적인 노후 생활</span></div></div>
+    <div class="opt" data-q="R1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>500~1,000만 원</strong><span>여유 있는 생활</span></div></div>
+    <div class="opt" data-q="R1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>1,000~1,500만 원</strong><span>풍족한 생활</span></div></div>
+    <div class="opt" data-q="R1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>1,500만 원 이상</strong><span>매우 여유로운 생활</span></div></div>
+  </div></div>
+  <div class="qcard" id="cR2"><div class="qnum">질문 17</div><div class="qtext">은퇴 후에도 생활비를 충당할 수입이나 자산이 준비되어 있습니까?</div><div class="qsub">임대 수입, 국민연금, 금융 자산 이자·배당 등</div><div class="opts">
+    <div class="opt" data-q="R2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>충분히 준비됨</strong><span>자녀 도움 없어도 생활 가능</span></div></div>
+    <div class="opt" data-q="R2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>어느 정도 있다</strong><span>조금 부족할 수도 있음</span></div></div>
+    <div class="opt" data-q="R2" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>부족할 것 같다</strong><span>자녀 도움이 필요할 수도 있음</span></div></div>
+    <div class="opt" data-q="R2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>거의 준비 안 됨</strong><span>아직 생각 못 해봤음</span></div></div>
+  </div></div>
+  <div class="qcard" id="cR3"><div class="qnum">질문 18</div><div class="qtext">은퇴 시점을 어느 정도로 생각하고 계십니까?</div><div class="opts">
+    <div class="opt" data-q="R3" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>5년 이내</strong><span>은퇴가 가까운 편</span></div></div>
+    <div class="opt" data-q="R3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>5~10년 후</strong><span></span></div></div>
+    <div class="opt" data-q="R3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>10년 이상 후</strong><span></span></div></div>
+    <div class="opt" data-q="R3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>아직 생각 안 해봤다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cR4"><div class="qnum">질문 19</div><div class="qtext">거동이 불편해지거나 큰 병이 생겼을 때 간병·의료비 계획이 있습니까?</div><div class="opts">
+    <div class="opt" data-q="R4" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>준비되어 있다</strong><span>보험·자산으로 대비</span></div></div>
+    <div class="opt" data-q="R4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>어느 정도 생각했다</strong><span>완전하지는 않음</span></div></div>
+    <div class="opt" data-q="R4" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>자녀에게 맡길 것 같다</strong><span></span></div></div>
+    <div class="opt" data-q="R4" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>생각해본 적 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="nav-row"><div class="nbtn nbtn-prev" data-go="3">← 이전</div><div class="nbtn nbtn-next" data-go="5">다음 →</div></div>
+</div>
+
+<!-- S5 -->
+<div class="sec" id="s5">
+  <div class="sec-title">📜 상속·증여 생각 정리</div>
+  <div class="sec-desc">상속과 증여는 미리 생각해 두지 않으면 세금이 훨씬 더 많이 나올 수 있습니다.<br>지금 어느 정도 생각이 정리되어 있는지 확인합니다.</div>
+  <div class="qcard" id="cH1"><div class="qnum">질문 20</div><div class="qtext">재산을 물려줄 때 세금(상속세·증여세)이 얼마나 나올지 대략이라도 알고 계십니까?</div><div class="qsub">현재 재산 규모 기준으로</div><div class="opts">
+    <div class="opt" data-q="H1" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대략 계산해봤다</strong><span>세무사와 상담한 적 있음</span></div></div>
+    <div class="opt" data-q="H1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>막연하게는 안다</strong><span>많이 나올 것 같다는 정도</span></div></div>
+    <div class="opt" data-q="H1" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>잘 모른다</strong><span>생각해본 적 없음</span></div></div>
+    <div class="opt" data-q="H1" data-s="0"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전혀 모른다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cH2"><div class="qnum">질문 21</div><div class="qtext">자녀에게 미리 일부 재산을 나누어 주는 것(사전 증여)에 대해 어떻게 생각하십니까?</div><div class="qsub">살아있을 때 나누어 주면 상속세를 줄일 수 있습니다</div><div class="opts">
+    <div class="opt" data-q="H2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>이미 하고 있다</strong><span>계획적으로 증여 중</span></div></div>
+    <div class="opt" data-q="H2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>해야겠다고 생각한다</strong><span>아직 시작은 못 함</span></div></div>
+    <div class="opt" data-q="H2" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>잘 모르겠다</strong><span>전문가 상담이 필요함</span></div></div>
+    <div class="opt" data-q="H2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>죽고 나서 한꺼번에 주면 된다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cH3"><div class="qnum">질문 22</div><div class="qtext">자녀에게 재산을 어떤 방식으로 나누어 줄지 생각해 두셨습니까?</div><div class="opts">
+    <div class="opt" data-q="H3" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>구체적으로 정해 두었다</strong><span>각자 몫이 명확함</span></div></div>
+    <div class="opt" data-q="H3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대략 생각은 있다</strong><span>아직 확정은 아님</span></div></div>
+    <div class="opt" data-q="H3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>상황에 따라 결정할 것</strong><span></span></div></div>
+    <div class="opt" data-q="H3" data-s="0"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>생각해본 적 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="qcard" id="cH4"><div class="qnum">질문 23</div><div class="qtext">가지고 있는 부동산 중 자녀에게 물려줄 것과 팔 것을 구분해 두셨습니까?</div><div class="qsub">어떤 재산을 어떻게 전달할지 방향이 있는지</div><div class="opts">
+    <div class="opt" data-q="H4" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>명확히 구분해 두었다</strong><span></span></div></div>
+    <div class="opt" data-q="H4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대략 생각은 있다</strong><span></span></div></div>
+    <div class="opt" data-q="H4" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>아직 생각 못 해봤다</strong><span></span></div></div>
+    <div class="opt" data-q="H4" data-s="0"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전혀 없다</strong><span></span></div></div>
+  </div></div>
+  <div class="nav-row"><div class="nbtn nbtn-prev" data-go="4">← 이전</div><div class="nbtn nbtn-next" data-go="6">다음 →</div></div>
+</div>
+
+<!-- S6 -->
+<div class="sec" id="s6">
+  <div class="sec-title">📈 투자 현황과 만족도</div>
+  <div class="sec-desc">주식·펀드 등 투자를 어떻게 하고 계신지, 만족하시는지 확인합니다.<br>가족이 함께 더 잘 관리할 수 있는 부분이 있는지 파악합니다.</div>
+  <div class="qcard" id="cIV1"><div class="qnum">질문 24</div><div class="qtext">현재 주식·펀드·ETF 등 금융 투자를 하고 계십니까?</div><div class="opts">
+    <div class="opt" data-q="IV1" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>적극적으로 하고 있다</strong><span>정기적으로 매매·관리</span></div></div>
+    <div class="opt" data-q="IV1" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>일부 하고 있다</strong><span>사놓고 크게 신경 안 씀</span></div></div>
+    <div class="opt" data-q="IV1" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>예전에 했다</strong><span>지금은 거의 안 함</span></div></div>
+    <div class="opt" data-q="IV1" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>거의 안 한다</strong><span>예금·부동산 위주</span></div></div>
+  </div></div>
+  <div class="qcard" id="cIV2"><div class="qnum">질문 25</div><div class="qtext">투자 정보나 공부를 어떻게 하고 계십니까?</div><div class="qsub">종목 선정, 시장 흐름 파악 등</div><div class="opts">
+    <div class="opt" data-q="IV2" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>꾸준히 공부한다</strong><span>뉴스·책·유튜브 등 정기적으로</span></div></div>
+    <div class="opt" data-q="IV2" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>가끔 찾아본다</strong><span>필요할 때만</span></div></div>
+    <div class="opt" data-q="IV2" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>주변 이야기를 참고한다</strong><span>지인·증권사 추천 위주</span></div></div>
+    <div class="opt" data-q="IV2" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>별로 안 한다</strong><span>감각이나 직관으로 판단</span></div></div>
+  </div></div>
+  <div class="qcard" id="cIV3"><div class="qnum">질문 26</div><div class="qtext">지금까지 투자 결과에 전반적으로 만족하십니까?</div><div class="qsub">수익률, 안정성, 스트레스 등 종합적으로</div><div class="opts">
+    <div class="opt" data-q="IV3" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>만족한다</strong><span>기대 이상의 성과</span></div></div>
+    <div class="opt" data-q="IV3" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>대체로 괜찮다</strong><span>나쁘지는 않음</span></div></div>
+    <div class="opt" data-q="IV3" data-s="2"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>아쉬운 편이다</strong><span>더 잘할 수 있었을 것 같음</span></div></div>
+    <div class="opt" data-q="IV3" data-s="1"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>불만족한다</strong><span>손실이 있거나 기대 이하</span></div></div>
+  </div></div>
+  <div class="qcard" id="cIV4"><div class="qnum">질문 27</div><div class="qtext">앞으로 투자 방식을 바꾸거나 도움을 받고 싶다는 생각이 있으십니까?</div><div class="qsub">자녀나 전문가의 도움 포함</div><div class="opts">
+    <div class="opt" data-q="IV4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>지금 방식으로 충분하다</strong><span>바꿀 생각 없음</span></div></div>
+    <div class="opt" data-q="IV4" data-s="3"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>조금 개선하고 싶다</strong><span>일부 도움이 있으면 좋겠음</span></div></div>
+    <div class="opt" data-q="IV4" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>도움이 필요하다</strong><span>같이 관리하고 싶음</span></div></div>
+    <div class="opt" data-q="IV4" data-s="4"><div class="dot"><div class="dot-in"></div></div><div class="opt-txt"><strong>전부 맡기고 싶다</strong><span>직접 하기 부담스러움</span></div></div>
+  </div></div>
+  <div class="nav-row"><div class="nbtn nbtn-prev" data-go="5">← 이전</div><div class="nbtn nbtn-result" id="resultBtn">결과 보기 📊</div></div>
+</div>
+
+<!-- RESULT -->
+<div id="result">
+  <div class="res-hero">
+    <h2 id="rTitle"></h2>
+    <p id="rSub"></p>
+  </div>
+  <div id="rBody"></div>
+  <div class="restart-btn" id="restartBtn">↺ 다시 진단하기</div>
+</div>
+
+<script>
+(function(){
+  var sc = {};
+  var TOTAL = 27;
+
+  function grade(v){
+    if(v>=80) return {l:'준비 잘 됨',c:'#2d6a4f'};
+    if(v>=60) return {l:'어느 정도 됨',c:'#856404'};
+    if(v>=40) return {l:'준비 필요',c:'#b5451b'};
+    return {l:'지금 당장 필요',c:'#8b0000'};
+  }
+
+  function calcSec(keys, maxArr){
+    var sum=0, mx=0;
+    for(var i=0;i<keys.length;i++){ sum+=(sc[keys[i]]||0); mx+=maxArr[i]; }
+    return Math.min(100,Math.round(sum/mx*100));
+  }
+
+  function updateProg(){
+    var done=Object.keys(sc).length;
+    var pct=Math.round(done/TOTAL*100);
+    document.getElementById('pf').style.width=pct+'%';
+    document.getElementById('pp').textContent=pct+'%';
+    var secMap={0:['A1','A2','A3','A4'],1:['S1','S2','S3','S4'],2:['I1','I2','I3'],3:['C1','C2','C3','C4'],4:['R1','R2','R3','R4'],5:['H1','H2','H3','H4'],6:['IV1','IV2','IV3','IV4']};
+    for(var si=0;si<7;si++){
+      var keys=secMap[si], all=true;
+      for(var k=0;k<keys.length;k++) if(sc[keys[k]]===undefined){all=false;break;}
+      var tb=document.getElementById('tb'+si);
+      if(all) tb.classList.add('done'); else tb.classList.remove('done');
+    }
+  }
+
+  function goSec(idx){
+    for(var i=0;i<7;i++){
+      var s=document.getElementById('s'+i), tb=document.getElementById('tb'+i);
+      s.classList.remove('on'); tb.classList.remove('on');
+    }
+    document.getElementById('result').style.display='none';
+    var target=document.getElementById('s'+idx);
+    var ttab=document.getElementById('tb'+idx);
+    target.classList.add('on'); ttab.classList.add('on');
+    try{ ttab.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}); }catch(e){}
+    window.scrollTo(0,0);
+  }
+
+  // 탭 클릭
+  var tabs=document.querySelectorAll('.stab');
+  for(var i=0;i<tabs.length;i++){
+    (function(el){
+      el.addEventListener('touchend',function(e){ e.preventDefault(); goSec(parseInt(el.getAttribute('data-go'))); });
+      el.addEventListener('click',function(e){ e.preventDefault(); goSec(parseInt(el.getAttribute('data-go'))); });
+    })(tabs[i]);
+  }
+
+  // 옵션 클릭
+  var opts=document.querySelectorAll('.opt');
+  for(var i=0;i<opts.length;i++){
+    (function(el){
+      function doClick(e){
+        e.preventDefault();
+        var qid=el.getAttribute('data-q');
+        var score=parseInt(el.getAttribute('data-s'));
+        sc[qid]=score;
+        var card=document.getElementById('c'+qid);
+        card.classList.add('done');
+        var siblings=card.querySelectorAll('.opt');
+        for(var j=0;j<siblings.length;j++) siblings[j].classList.remove('on');
+        el.classList.add('on');
+        updateProg();
+      }
+      el.addEventListener('touchend', doClick);
+      el.addEventListener('click', doClick);
+    })(opts[i]);
+  }
+
+  // 다음/이전 버튼
+  var nbtns=document.querySelectorAll('.nbtn-next, .nbtn-prev');
+  for(var i=0;i<nbtns.length;i++){
+    (function(el){
+      function doNav(e){ e.preventDefault(); goSec(parseInt(el.getAttribute('data-go'))); }
+      el.addEventListener('touchend', doNav);
+      el.addEventListener('click', doNav);
+    })(nbtns[i]);
+  }
+
+  // 결과 버튼
+  var rBtn=document.getElementById('resultBtn');
+  function showResult(e){
+    if(e) e.preventDefault();
+    for(var i=0;i<7;i++){
+      document.getElementById('s'+i).classList.remove('on');
+      document.getElementById('tb'+i).classList.remove('on');
+    }
+    document.getElementById('result').style.display='block';
+    window.scrollTo(0,0);
+
+    var scores={
+      assets:     calcSec(['A1','A2','A3','A4'],[4,4,4,4]),
+      succession: calcSec(['S1','S2','S3','S4'],[4,4,4,3]),
+      insurance:  calcSec(['I1','I2','I3'],[4,4,4]),
+      comm:       calcSec(['C1','C2','C3','C4'],[4,4,4,4]),
+      retirement: calcSec(['R1','R2','R3','R4'],[3,4,3,4]),
+      inherit:    calcSec(['H1','H2','H3','H4'],[4,4,4,4]),
+      invest:     calcSec(['IV1','IV2','IV3','IV4'],[4,4,4,4])
+    };
+    var vals=Object.values(scores);
+    scores.overall=Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length);
+
+    var g=grade(scores.overall);
+    document.getElementById('rTitle').textContent='종합 점수 '+scores.overall+'점 — "'+g.l+'"';
+    document.getElementById('rSub').textContent=scores.overall>=70?'전반적으로 준비가 잘 되어 있습니다. 자녀와 함께 체계적으로 정리를 시작할 수 있습니다.':scores.overall>=50?'준비된 부분도 있지만 몇 가지를 먼저 해결하는 것이 좋습니다.':'아직 준비가 충분하지 않습니다. 지금부터 하나씩 시작하면 됩니다.';
+
+    var items=[
+      {ico:'📊',lbl:'종합 준비도',id:'overall',wide:true},
+      {ico:'📋',lbl:'자산 파악',id:'assets'},{ico:'🏛',lbl:'물려줄 준비',id:'succession'},
+      {ico:'🛡',lbl:'보험·보장',id:'insurance'},{ico:'💬',lbl:'자녀 소통',id:'comm'},
+      {ico:'🌿',lbl:'노후 준비',id:'retirement'},{ico:'📜',lbl:'상속·증여',id:'inherit'},
+      {ico:'📈',lbl:'투자 현황',id:'invest'}
+    ];
+    var sg='<div class="sgrid">';
+    for(var i=0;i<items.length;i++){
+      var it=items[i],g2=grade(scores[it.id]||0);
+      sg+='<div class="scard'+(it.wide?' wide':'')+'"><div class="s-ico">'+it.ico+'</div><div class="s-lbl">'+it.lbl+'</div><div class="s-val" style="color:'+g2.c+'">'+scores[it.id]+'</div><div class="s-grd">'+g2.l+'</div></div>';
+    }
+    sg+='</div>';
+
+    var msgs=[];
+    if(scores.assets<50) msgs.push({cls:'tu',tag:'지금 당장 필요',title:'내 재산 파악이 먼저입니다',body:'자산 목록이 머릿속에만 있거나 정리가 안 된 상태입니다. 부동산·통장·보험을 한 번에 정리해 보세요.',list:['부동산 등기부등본 한 곳에 모아두기','통장·증권 계좌 목록 메모하기','대출 잔액 확인하기 (은행에 전화로 가능)']});
+    else if(scores.assets>=75) msgs.push({cls:'tg',tag:'잘 하고 계심',title:'자산 파악 상태가 좋습니다',body:'내 재산을 이미 잘 파악하고 계십니다. 자녀와 공유해 두면 큰 도움이 됩니다.',list:['기록을 자녀에게 한 부 전달해 두기','1년에 한 번 업데이트하기']});
+    if(scores.succession<50) msgs.push({cls:'tu',tag:'중요',title:'유언장이 없으면 자녀가 고생합니다',body:'상속 계획이 없으면 법대로 나눠지게 됩니다. 뜻대로 물려주시려면 유언장이 있어야 합니다.',list:['공증 유언장 작성 상담 받기 (비용 50만~100만 원)','자녀에게 내 생각을 미리 이야기해 두기','은퇴 후 사업체 처리 방향 결정하기']});
+    else if(scores.succession>=70) msgs.push({cls:'tg',tag:'잘 하고 계심',title:'승계 준비가 잘 되어 있습니다',body:'재산을 물려줄 방향을 미리 생각해 두셨습니다. 문서로 공식화하면 더욱 안전합니다.',list:['구두 합의를 유언장으로 공식화하기','자녀와 한 번 더 확인 대화하기']});
+    if(scores.insurance<50) msgs.push({cls:'tw',tag:'확인 필요',title:'보험 수익자를 꼭 확인하세요',body:'보험금을 받는 사람이 잘못 지정되어 있으면 원하지 않는 결과가 생깁니다.',list:['보험증권 꺼내서 수익자 이름 확인하기','필요시 수익자 변경 신청 (보험사 전화로 가능)','현금 준비 여부 점검하기']});
+    if(scores.comm<50) msgs.push({cls:'tw',tag:'소통이 필요합니다',title:'자녀와 재산 이야기를 시작해 보세요',body:'미리 이야기해 두지 않으면 나중에 자녀들이 더 힘들어집니다.',list:['"내가 가진 것 대략 이런 것들이 있다"는 이야기부터 시작','자녀가 함께 정리하자고 하면 긍정적으로 받아들이기','전문가 상담 시 함께 참석해 보기']});
+    else if(scores.comm>=75) msgs.push({cls:'tg',tag:'소통 좋음',title:'자녀와 소통이 잘 되고 있습니다',body:'재산 이야기를 터놓고 할 수 있는 가족 문화가 형성되어 있습니다.',list:['분기에 한 번 가족 재무 이야기 모임 제안','이번에 자산 체크리스트 함께 작성하기']});
+    if(scores.retirement<50) msgs.push({cls:'tw',tag:'노후 준비',title:'은퇴 후 생활비를 미리 계획하세요',body:'일을 그만두신 후 수입이 줄어들 수 있습니다. 미리 계산해 보세요.',list:['은퇴 후 월 생활비 목표 금액 정하기','임대 수입 + 국민연금 합계 계산해보기','부족분은 보험·저축으로 준비하기']});
+    if(scores.inherit<40) msgs.push({cls:'tu',tag:'중요 — 세금 문제',title:'상속·증여 계획이 없으면 세금이 훨씬 많아집니다',body:'재산 규모가 크실수록 미리 준비하지 않으면 상속세가 예상보다 훨씬 많이 나올 수 있습니다.',list:['세무사와 상속세 예상액 계산해보기','자녀에게 미리 나누어 주는 증여 계획 세우기','자녀와 재산 나누는 방향 이야기해보기']});
+    else if(scores.inherit>=70) msgs.push({cls:'tg',tag:'잘 하고 계심',title:'상속·증여 방향이 잡혀 있습니다',body:'재산을 어떻게 물려줄지 생각해 두셨습니다. 전문가와 구체적 계획을 만들면 세금을 더 줄일 수 있습니다.',list:['세무사와 증여 타이밍·금액 구체화하기','유언장으로 의도를 공식 문서화하기']});
+    else msgs.push({cls:'tw',tag:'보완 필요',title:'상속·증여 계획을 조금 더 구체화하세요',body:'세무사와 한 번 상담해보시면 간단하게 정리됩니다.',list:['세무사와 1회 상담 — 상속세 예상액 파악','자녀와 재산 나누는 방향 한 번 이야기하기']});
+    if(scores.invest<50) msgs.push({cls:'tw',tag:'투자 점검 필요',title:'투자 방식을 한 번 점검해 볼 시점입니다',body:'투자 성과에 아쉬움이 있거나 정보를 충분히 활용하지 못하고 계실 수 있습니다.',list:['현재 보유 종목·펀드 수익률 점검하기','자녀와 투자 현황 공유하고 의견 나눠보기','필요하면 전문 투자 상담 활용하기']});
+    else if((sc['IV4']||0)>=3) msgs.push({cls:'ti',tag:'투자 협력 기회',title:'자녀와 함께 투자를 관리하면 더 좋아질 수 있습니다',body:'도움을 원하신다면, 자녀와 투자 현황을 공유하고 함께 결정을 내려보세요.',list:['보유 종목·수익률 자녀와 공유해보기','투자 결정 시 자녀 의견 참고하기','가족 전체 자산 관점에서 포트폴리오 재검토']});
+    else if(scores.invest>=75) msgs.push({cls:'tg',tag:'투자 잘 하고 계심',title:'투자 관리가 잘 되고 있습니다',body:'꾸준히 공부하고 스스로 관리하고 계십니다.',list:['투자 계좌·종목 현황 자녀에게 알려두기','연 1회 포트폴리오 전체 점검하기']});
+    if(scores.overall>=70) msgs.push({cls:'ti',tag:'종합 안내',title:'자녀와 함께 정리를 시작할 좋은 시점입니다',body:'전반적으로 준비가 잘 되어 있습니다. 자녀와 함께 세무사·변호사 상담을 받고 체계적으로 정리할 시간입니다.',list:['자녀와 함께 자산 정리 파일 채워보기','세무사 상담 시 함께 참석하기','유언장 작성 일정 잡기']});
+    else msgs.push({cls:'ti',tag:'종합 안내',title:'천천히, 하나씩 시작하면 됩니다',body:'한꺼번에 다 하려고 하면 부담스럽습니다. 가장 쉬운 것부터 하나씩 해나가면 됩니다.',list:['오늘: 보험증권 꺼내서 수익자 확인','이번 주: 통장 목록 적어보기','이번 달: 자녀와 재산 이야기 한 번 하기']});
+
+    var mh='';
+    for(var i=0;i<msgs.length;i++){
+      var m=msgs[i];
+      mh+='<div class="mcard"><span class="mtag '+m.cls+'">'+m.tag+'</span><h4>'+m.title+'</h4><p>'+m.body+'</p><ul>';
+      for(var j=0;j<m.list.length;j++) mh+='<li>'+m.list[j]+'</li>';
+      mh+='</ul></div>';
+    }
+
+    var steps=[
+      {g:false,p:'지금 바로',t:'보험 증권 꺼내서 수익자 확인',b:'서랍 속 보험 증권을 꺼내 수익자 이름을 확인하세요. 잘못되어 있으면 보험사에 전화해 바꿀 수 있습니다.'},
+      {g:false,p:'이번 주 안에',t:'내 자산 목록 메모하기',b:'아파트·상가·통장·주식 등 가진 것을 종이에 적어보세요. 정확하지 않아도 됩니다.'}
+    ];
+    if(scores.inherit<60) steps.push({g:true,p:'1개월 내',t:'세무사와 상속세 예상액 파악',b:'현재 재산 기준으로 상속세가 얼마나 나올지 세무사에게 문의해 보세요.'});
+    if(scores.succession<60) steps.push({g:true,p:'1~2개월 내',t:'유언장 작성 상담 받기',b:'변호사 사무실에 전화해서 유언장 작성 상담을 예약하세요. 자녀 분쟁을 막는 가장 확실한 방법입니다.'});
+    if(scores.comm<70) steps.push({g:false,p:'이번 달 안에',t:'자녀와 재산 이야기 한 번 하기',b:'밥을 먹으면서 "내가 가진 것 대략 이런 것들이 있다"는 이야기를 시작해 보세요.'});
+    steps.push({g:true,p:'3개월 내',t:'자녀와 함께 전문가 상담 참석',b:'세무사나 변호사 상담에 자녀와 함께 참석해 보세요.'});
+    steps.push({g:false,p:'6개월 내',t:'가족 자산 현황 함께 정리 완성',b:'자녀와 함께 가족 자산 목록을 완성하고, 앞으로 어떻게 관리할지 방향을 함께 잡아보세요.'});
+
+    var rh='<div class="rmap-box"><h3>📋 지금부터 해야 할 일</h3>';
+    for(var i=0;i<steps.length;i++){
+      var s=steps[i];
+      rh+='<div class="ritem"><div class="rstep'+(s.g?' g':'')+'>'+(i+1)+'</div><div class="rbody"><div class="rperiod">'+s.p+'</div><h5>'+s.t+'</h5><p>'+s.b+'</p></div></div>';
+    }
+    rh+='</div>';
+
+    document.getElementById('rBody').innerHTML=sg+mh+rh;
+  }
+  rBtn.addEventListener('touchend', showResult);
+  rBtn.addEventListener('click', showResult);
+
+  // 다시하기
+  var rstBtn=document.getElementById('restartBtn');
+  function doRestart(e){
+    if(e) e.preventDefault();
+    sc={};
+    document.getElementById('result').style.display='none';
+    var allOpts=document.querySelectorAll('.opt');
+    for(var i=0;i<allOpts.length;i++) allOpts[i].classList.remove('on');
+    var allCards=document.querySelectorAll('.qcard');
+    for(var i=0;i<allCards.length;i++) allCards[i].classList.remove('done');
+    var allTabs=document.querySelectorAll('.stab');
+    for(var i=0;i<allTabs.length;i++) allTabs[i].classList.remove('done');
+    document.getElementById('pf').style.width='0%';
+    document.getElementById('pp').textContent='0%';
+    goSec(0);
+  }
+  rstBtn.addEventListener('touchend', doRestart);
+  rstBtn.addEventListener('click', doRestart);
+
+})();
+</script>
+</body>
+</html>
